@@ -1,11 +1,18 @@
 En los sockets, la estructura difiere según el rol que juegue nuestro programa (cliente o servidor) y el protocolo de transporte (TCP o UDP) sobre el que nos apoyemos.
+Hay dos imágenes muy descriptivas, que nos indican las llamadas que hay que hacer para implementar cada uno:
+
+<p align="center">
+  <img src="https://www.bogotobogo.com/cplusplus/images/socket/TCP_IP_socket_diagram.png">
+</p>
+**Comunicación TCP**
+
+<p align="center">
+  <img src="https://www.bogotobogo.com/cplusplus/images/socket/UDP_socket_diagram.png">
+</p>
+**Comunicación UDP**
+
+No obstante, dichas imágenes son poco descriptivas, pues no nos indican qué parámetros usar para invocar cada una de estas funciones. Es debido a eso, que abajo se presentan la estructura que debe seguir tu codigo para poder inicializar un socket y comenzar a trabajar con él tanto en un cliente como en un servidor en TCP y UDP:
 # Socket TCP cliente
-La estructura recomendada para el cliente TCP sería la siguiente:
-
-INSERTAR IMAGEN CON ESTRUCTURA
-
-cuya implementación podría ser esta:
-
 ```C
 //Los valores de port y hostName, serían los del servidor con el que queremos conectar
 int puerto = 80;
@@ -39,7 +46,7 @@ if(-1 == (s = socket (AF_INET, SOCK_STREAM, 0))){
 //    con el que queremos conectar (está en la estructura con la que hicimos la resolución)
 serverData.sin_family = AF_INET;
 servaddr_in.sin_addr = ((struct sockaddr_in *) resolutionData->ai_addr)->sin_addr;
-servaddr_in.sin_port = htons(PORT);
+servaddr_in.sin_port = htons(port);
 
 //Una vez rellena la estructura del servidor, podemos liberar la memoria
 //  utilizada para la resolución de su dirección IP
@@ -59,8 +66,54 @@ if(-1 == connect(s, (const struct sockaddr *)&serverData, sizeof(serverData))){
 
 # Socket UDP cliente 
 Este es muy parecido a la creación del socket de cliente en TCP, por lo que omitiré muchos de los comentarios de porque se hacen algunas cosas, ya que estos están presentes en el código de crear un socket de TCP:
-```
+```C
+int puerto = 80;
+char hostName[] = "ejemplo.es";
+struct addrinfo resolutionConfig, *resolutionData= NULL;
+struct sockaddr_in serverData, clientData;	
 
+//Limpiar las estructuras que vamos a usar durante el programa
+memset (&resolutionConfig, 0, sizeof (resolutionConfig));
+memset (&serverData, 0, sizeof(serverData));
+memset (&clientData, 0, sizeof(clientData));
+		
+//Resolución de la dirección IP del host a conectar
+resolutionConfig.ai_family = AF_INET;
+if(0 != getaddrinfo (hostName, NULL, &resolutionConfig, &resolutionData)){
+	exit(EXIT_FAILURE);
+}
+
+//Creación del socket
+if(-1 == (s = socket (AF_INET, SOCK_DGRAM, 0))){
+	exit(EXIT_FAILURE);
+}
+		
+//Rellenar la estructura del servidor para poder mandar mensajes despues
+serverData.sin_family = AF_INET;
+servaddr_in.sin_addr = ((struct sockaddr_in *) resolutionData->ai_addr)->sin_addr;
+servaddr_in.sin_port = htons(port);
+
+//Una vez rellena la estructura del servidor, podemos liberar la memoria
+freeaddrinfo(resolutionData);
+resolutionData = NULL;
+
+//Rellenar la estructura del cliente para poder hacer bind
+// NOTA: en dirección ponemos la constante INADDR_ANY, para que al ejecutarlo en cualquier dispositivo,
+//    este campo se rellene con la IP en binario del propio dispositivo.
+// NOTA2: en el puerto ponemos 0, para que el sistema operativo nos asigne un puerto libre, para realizar
+//    las comunicaciones (puerto efímero).
+clientData.sin_family = AF_INET;
+clientData.sin_addr = INADDR_ANY;
+clientData.sin_port = 0;
+
+//Bindear el socket a nuestra dirección
+// NOTA: esto es para unir el socket a los datos de nuestra IP, y el puerto efimero que 
+//   nos ha asignado el sistema operativo.
+if (bind(s, (const struct sockaddr *) &clientData, sizeof(clientData)) == -1) {
+	exit(EXIT_FAILURE);
+}
+
+//A partir de aquí vendría la implementación del protocolo deseado
 ```
 # Socket TCP servidor
 ```
