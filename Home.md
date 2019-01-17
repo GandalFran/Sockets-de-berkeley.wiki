@@ -1,3 +1,3 @@
-Esta guía no pretende ser una referencia para profesionales sobre la programación de sockets en C con la biblioteca de Berkeley, sino una pequeña ayuda para los estudiantes de la USAL de ingeniería informática, que en la asignatura Redes de Computadores I, se enfrentan a hacer su primer socket.\
+Esta guía no pretende ser una referencia para profesionales sobre la programación de sockets en C con la biblioteca de Berkeley, sino una pequeña ayuda para los estudiantes de la USAL de ingeniería informática, que en la asignatura Redes de Computadores I, se enfrentan a la programación por primera vez de un socket.\
 Concretamente, este documento sería lo que me hubiera gustado leer cuando hice mi primer socket.\
 A lo largo de esta guía, se tratarán temas como la arquitectura que debe tener un socket básico (se abordara tanto TCP como UDP), las funciones necesarias para implementarlos, y los mecanismos necesarios para ello.
