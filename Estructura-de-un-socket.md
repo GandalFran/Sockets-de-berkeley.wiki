@@ -196,6 +196,65 @@ while(1){
 }
 ```
 # Socket UDP servidor
-```
+En el caso de que no hayas leído el punto anterior (Socket TCP servidor), leelo antes de proceder con este, pues ahí se explican conceptos básicos para poder entender cómo es las estructura con la que implementar un servidor (tanto TCP como UDP).
 
+``` C
+int sListen, s;
+int port = 80;
+int sockaddrSize;
+struct sockaddr_in serverData, clientData;
+
+//Limpiar las estructuras que vamos a usar durante el programa
+// NOTA: esto lo hacemos para evitar problemas por los campos que no rellenamos y dejamos por defecto
+memset (&clientData, 0, sizeof(clientData));
+memset (&serverData, 0, sizeof(serverData));
+
+//Creación del socket de escucha
+//  Con esta operación no estamos conectando, sino diciéndole al sistema operativo que nos asigne un socket
+//   en este caso de TCP (SOCK_STREAM), y para trabajar con IPv4 (AF_INET), el cual usaremos para realizar 
+//   conexiones más tarde
+if(-1 == (sListen= socket (AF_INET, SOCK_STREAM, 0))){
+	exit(EXIT_FAILURE);
+}
+
+//Rellenar la estructura del servidor 
+//  NOTA: en familia establecemos que trabajaremos con IPv4 (AF_INET), y en la dirección IP del servidor,
+//     establecemos INADDR_ANY, la cual es una dirección especial, que se corresponde con cualquiera,
+//     permitiéndonos no tener que hallar el valor de la dirección IP de nuestro servidor para configurar
+//     esta estructura.
+//  NOTA2: en puerto hemos puesto un valor determinado, y no 0, porque no queremos que el sistema operativo 
+//      nos asigne un puerto disponible, sino que queremos escuchar en un puerto establecido por nosotros,
+//      para que los clientes sepan con que puerto conectar.
+serverData.sin_family = AF_INET;
+serverData.sin_addr.s_addr = INADDR_ANY;
+serverData.sin_port = htons(port);
+
+//Bindear el socket a nuestra dirección
+// NOTA: esto es para unir el socket a los datos de nuestra IP, y el puerto que hemos asignado
+if (-1 == bind(sListen, (const struct sockaddr *) &serverData, sizeof(serverData))) {
+	exit(EXIT_FAILURE);
+}
+
+//Creamos la cola de clientes en escucha
+//  NOTA: esto crea una cola, para que los clientes según van realizando peticiones, vayan siendo
+//     encolados, para ser atendidos posteriormente
+//     En este caso hemos establecido 5, que es el número máximo de clientes en espera, ya que solo se
+//     pueden asignar valores entre 1 y 5.
+if (-1 == listen(sListen, 5)) {
+	exit(EXIT_FAILURE);
+}
+
+//A partir de aquí, ya hemos terminado de crear el socket de escucha para el servidor, y entramos en el
+//  bucle, en el cual iremos recibiendo y tratando las peticiones
+while(1){
+	//Bloquearse hasta recibir una conexión
+	// NOTA: Con accept, nos bloqueamos hasta recibir una conexión de un cliente, y para comunicarnos
+	//    con el, crea un nuevo socket, y rellena clientData, con los datos del cliente para que podamos
+	//    consultar dichos datos.
+	if(-1 == (s= accept(sListen, (struct sockaddr *) &clientData, &sockaddrSize))){
+		exit(EXIT_FAILURE);
+	}
+
+	//A partir de aquí vendría la implementación del protocolo deseado
+}
 ```
