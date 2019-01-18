@@ -67,7 +67,6 @@ if(-1 == connect(s, (const struct sockaddr *)&serverData, sizeof(serverData))){
 ```
 
 # Socket UDP cliente 
-Este es muy parecido a la creación del socket de cliente en TCP, por lo que omitiré muchos de los comentarios de porque se hacen algunas cosas, ya que estos están presentes en el código de crear un socket de TCP:
 ```C
 int s;
 int puerto = 80;
