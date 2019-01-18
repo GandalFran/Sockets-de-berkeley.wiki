@@ -202,6 +202,7 @@ En el caso de que no hayas leído el punto anterior (Socket TCP servidor), leelo
 int sListen, s;
 int port = 80;
 int sockaddrSize;
+char buffer[512];
 struct sockaddr_in serverData, clientData;
 
 //Limpiar las estructuras que vamos a usar durante el programa
@@ -211,9 +212,9 @@ memset (&serverData, 0, sizeof(serverData));
 
 //Creación del socket de escucha
 //  Con esta operación no estamos conectando, sino diciéndole al sistema operativo que nos asigne un socket
-//   en este caso de TCP (SOCK_STREAM), y para trabajar con IPv4 (AF_INET), el cual usaremos para realizar 
+//   en este caso de UDP (SOCK_DGRAM), y para trabajar con IPv4 (AF_INET), el cual usaremos para realizar 
 //   conexiones más tarde
-if(-1 == (sListen= socket (AF_INET, SOCK_STREAM, 0))){
+if(-1 == (sListen= socket (AF_INET, SOCK_DGRAM, 0))){
 	exit(EXIT_FAILURE);
 }
 
@@ -235,23 +236,20 @@ if (-1 == bind(sListen, (const struct sockaddr *) &serverData, sizeof(serverData
 	exit(EXIT_FAILURE);
 }
 
-//Creamos la cola de clientes en escucha
-//  NOTA: esto crea una cola, para que los clientes según van realizando peticiones, vayan siendo
-//     encolados, para ser atendidos posteriormente
-//     En este caso hemos establecido 5, que es el número máximo de clientes en espera, ya que solo se
-//     pueden asignar valores entre 1 y 5.
-if (-1 == listen(sListen, 5)) {
-	exit(EXIT_FAILURE);
-}
+//En esta estructura, NO creamos una cola de escucha con listen, pues UDP no es orientado a 
+//  a conexión, y por tanto, no se mantiene una sesion y no se necesita una cola de clientes.
 
 //A partir de aquí, ya hemos terminado de crear el socket de escucha para el servidor, y entramos en el
 //  bucle, en el cual iremos recibiendo y tratando las peticiones
 while(1){
-	//Bloquearse hasta recibir una conexión
-	// NOTA: Con accept, nos bloqueamos hasta recibir una conexión de un cliente, y para comunicarnos
-	//    con el, crea un nuevo socket, y rellena clientData, con los datos del cliente para que podamos
-	//    consultar dichos datos.
-	if(-1 == (s= accept(sListen, (struct sockaddr *) &clientData, &sockaddrSize))){
+	//Aquí nos bloqueamos hasta recibir un mensaje, ya que como en UDP no se mantiene  
+	// sesión, no se espera a recibir una peticion de conexion, sino que directamente se recibe
+	// un mensaje.
+	// NOTA: aquí recibiremos en mensaje en un array de char llamado buffer, que tiene 512 elementos,
+	// o lo que es lo mismo, 512 bytes. No obstante el tamaño del buffer, debe ser el tamaño máximo
+	// que necesite un mensaje de vuestro protocolo, para que os llegue el que os llegue, se pueda
+	// recibir por completo.
+	if(-1 == recvfrom(sListen, buffer, 512, 0, (struct sockaddr*)&clientData, &sockaddrSize)){
 		exit(EXIT_FAILURE);
 	}
 
