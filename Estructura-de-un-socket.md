@@ -171,9 +171,7 @@ serverData.sin_port = htons(port);
 if (-1 == bind(sListen, (const struct sockaddr *) &serverData, sizeof(serverData))) {
 	exit(EXIT_FAILURE);
 }
-	/* Initiate the listen on the socket so remote users
-	* can connect.  The listen backlog is set to 5, which
-	* is the largest currently supported. */
+
 //Creamos la cola de clientes en escucha
 //  NOTA: esto crea una cola, para que los clientes según van realizando peticiones, vayan siendo
 //     encolados, para ser atendidos posteriormente
