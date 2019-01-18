@@ -28,8 +28,8 @@ memset (&resolutionConfig, 0, sizeof (resolutionConfig));
 memset (&serverData, 0, sizeof(serverData));
 		
 //Resolución de la dirección IP del host a conectar
-// NOTA: para realizar la conexion necesitamos la IP, no el nombre de dominio, por eso necesitamos 
-//  realizar una resolucion, para obtener dicha direccion a partir del nombre del servidor.
+// NOTA: para realizar la conexión necesitamos la IP, no el nombre de dominio, por eso necesitamos 
+//  realizar una resolución, para obtener dicha dirección a partir del nombre del servidor.
 resolutionConfig.ai_family = AF_INET;
 if(0 != getaddrinfo (hostName, NULL, &resolutionConfig, &resolutionData)){
 	exit(EXIT_FAILURE);
@@ -63,7 +63,7 @@ if(-1 == connect(s, (const struct sockaddr *)&serverData, sizeof(serverData))){
 	exit(EXIT_FAILURE);
 }
 	
-//A partir de aqui vendria la implementación del protocolo deseado
+//A partir de aquí vendría la implementación del protocolo deseado
 ```
 
 # Socket UDP cliente 
@@ -76,27 +76,36 @@ struct addrinfo resolutionConfig, *resolutionData= NULL;
 struct sockaddr_in serverData, clientData;	
 
 //Limpiar las estructuras que vamos a usar durante el programa
+// NOTA: esto lo hacemos para evitar problemas por los campos que no rellenamos y dejamos por defecto
 memset (&resolutionConfig, 0, sizeof (resolutionConfig));
 memset (&serverData, 0, sizeof(serverData));
 memset (&clientData, 0, sizeof(clientData));
 		
 //Resolución de la dirección IP del host a conectar
+// NOTA: para realizar la conexión necesitamos la IP, no el nombre de dominio, por eso necesitamos 
+//  realizar una resolución, para obtener dicha dirección a partir del nombre del servidor.
 resolutionConfig.ai_family = AF_INET;
 if(0 != getaddrinfo (hostName, NULL, &resolutionConfig, &resolutionData)){
 	exit(EXIT_FAILURE);
 }
 
 //Creación del socket
+//  Con esta operación no estamos conectando, sino diciéndole al sistema operativo que nos asigne un socket
+//   en este caso de UDP (SOCK_DGRAM), y para trabajar con IPV4 (AF_INET), el cual usaremos para realizar 
+//   conexiones más tarde
 if(-1 == (s = socket (AF_INET, SOCK_DGRAM, 0))){
 	exit(EXIT_FAILURE);
 }
 		
-//Rellenar la estructura del servidor para poder mandar mensajes despues
+//Rellenar la estructura del servidor para poder mandar mensajes después
+//  NOTA: en familia establecemos que trabajaremos con IPv4 (AF_INET), en la dirección la IP del servidor 
+//    con el que queremos conectar (está en la estructura con la que hicimos la resolución)
 serverData.sin_family = AF_INET;
 servaddr_in.sin_addr = ((struct sockaddr_in *) resolutionData->ai_addr)->sin_addr;
 servaddr_in.sin_port = htons(port);
 
-//Una vez rellena la estructura del servidor, podemos liberar la memoria
+//Una vez rellena la estructura del servidor, podemos liberar la memoria de la estructura utilizada para 
+//   la resolución
 freeaddrinfo(resolutionData);
 resolutionData = NULL;
 
@@ -110,7 +119,7 @@ clientData.sin_addr = INADDR_ANY;
 clientData.sin_port = 0;
 
 //Bindear el socket a nuestra dirección
-// NOTA: esto es para unir el socket a los datos de nuestra IP, y el puerto efimero que 
+// NOTA: esto es para unir el socket a los datos de nuestra IP, y el puerto efímero que 
 //   nos ha asignado el sistema operativo.
 if (bind(s, (const struct sockaddr *) &clientData, sizeof(clientData)) == -1) {
 	exit(EXIT_FAILURE);
@@ -119,6 +128,13 @@ if (bind(s, (const struct sockaddr *) &clientData, sizeof(clientData)) == -1) {
 //A partir de aquí vendría la implementación del protocolo deseado
 ```
 # Socket TCP servidor
+A partir de aquí, entramos en terreno de servidores, por lo que se complica un poco más el funcionamiento. Esto es debido a que los servidores necesitan por lo general, recibir varias peticiones y tratarlas, muy a menudo de forma concurrente.
+En el caso del servidor de TCP, el mecanismo usado es crear un socket para recibir las peticiones (sListen), y cada peticion, tratarla en un socket por separado, generado en la funcion accept (para conocer mas sobre su funcionamiento id a la pagina de [Conceptos básicos sobre transporte y la biblioteca de sockets de berkeley](https://github.com/GandalFran/Sockets-de-berkeley-para-principiantes/wiki/Conceptos-b%C3%A1sicos-sobre-transporte-y-la-biblioteca-de-sockets-de-berkeley)).
+
+Una práctica muy común en los servidores es, tras obtener el socket con el que nos vamos a comunicar (mediante la función accept), es crear un proceso hijo, el cual atendera la peticion (esto se tratara en la seccion [Sockets: Implementación, consejos y pasos recomendados](https://github.com/GandalFran/Sockets-de-berkeley-para-principiantes/wiki/Sockets:-Implementaci%C3%B3n,-consejos-y-pasos-recomendados)).
+
+Otro punto a tener en cuenta en los servidores, es que necesitan entrar en un bucle para recibir las peticiones y tratarlas, por lo cual, en este servidor, se creará un bucle, el cual no tiene condición de salida, ya que buscamos que atienda peticiones de continuo.
+
 ``` C
 
 int sListen, s;
@@ -126,40 +142,60 @@ int port = 80;
 int sockaddrSize;
 struct sockaddr_in serverData, clientData;
 
-/* clear out address structures */
+//Limpiar las estructuras que vamos a usar durante el programa
+// NOTA: esto lo hacemos para evitar problemas por los campos que no rellenamos y dejamos por defecto
 memset (&clientData, 0, sizeof(clientData));
 memset (&serverData, 0, sizeof(serverData));
 
+//Creación del socket de escucha
+//  Con esta operación no estamos conectando, sino diciéndole al sistema operativo que nos asigne un socket
+//   en este caso de TCP (SOCK_STREAM), y para trabajar con IPv4 (AF_INET), el cual usaremos para realizar 
+//   conexiones más tarde
 if(-1 == (sListen= socket (AF_INET, SOCK_STREAM, 0))){
 	exit(EXIT_FAILURE);
 }
 
+//Rellenar la estructura del servidor 
+//  NOTA: en familia establecemos que trabajaremos con IPv4 (AF_INET), y en la dirección IP del servidor,
+//     establecemos INADDR_ANY, la cual es una dirección especial, que se corresponde con cualquiera,
+//     permitiéndonos no tener que hallar el valor de la dirección IP de nuestro servidor para configurar
+//     esta estructura.
+//  NOTA2: en puerto hemos puesto un valor determinado, y no 0, porque no queremos que el sistema operativo 
+//      nos asigne un puerto disponible, sino que queremos escuchar en un puerto establecido por nosotros,
+//      para que los clientes sepan con que puerto conectar.
 serverData.sin_family = AF_INET;
-	/* The server should listen on the wildcard address,
-	* rather than its own internet address.  This is
-	* generally good practice for servers, because on
-	* systems which are connected to more than one
-	* network at once will be able to have one server
-	* listening on all networks at once.  Even when the
-	* host is connected to only one network, this is good
-	* practice, because it makes the server program more
-	* portable. */
 serverData.sin_addr.s_addr = INADDR_ANY;
 serverData.sin_port = htons(port);
 
-/* Bind the listen address to the socket. */
+//Bindear el socket a nuestra dirección
+// NOTA: esto es para unir el socket a los datos de nuestra IP, y el puerto que hemos asignado
 if (-1 == bind(sListen, (const struct sockaddr *) &serverData, sizeof(serverData))) {
 	exit(EXIT_FAILURE);
 }
 	/* Initiate the listen on the socket so remote users
 	* can connect.  The listen backlog is set to 5, which
 	* is the largest currently supported. */
+//Creamos la cola de clientes en escucha
+//  NOTA: esto crea una cola, para que los clientes según van realizando peticiones, vayan siendo
+//     encolados, para ser atendidos posteriormente
+//     En este caso hemos establecido 5, que es el número máximo de clientes en espera, ya que solo se
+//     pueden asignar valores entre 1 y 5.
 if (-1 == listen(sListen, 5)) {
 	exit(EXIT_FAILURE);
 }
 
-if(-1 == (s= accept(sListen, (struct sockaddr *) &clientData, &sockaddrSize))){
-	exit(EXIT_FAILURE);
+//A partir de aquí, ya hemos terminado de crear el socket de escucha para el servidor, y entramos en el
+//  bucle, en el cual iremos recibiendo y tratando las peticiones
+while(1){
+	//Bloquearse hasta recibir una conexión
+	// NOTA: Con accept, nos bloqueamos hasta recibir una conexión de un cliente, y para comunicarnos
+	//    con el, crea un nuevo socket, y rellena clientData, con los datos del cliente para que podamos
+	//    consultar dichos datos.
+	if(-1 == (s= accept(sListen, (struct sockaddr *) &clientData, &sockaddrSize))){
+		exit(EXIT_FAILURE);
+	}
+
+	//A partir de aquí vendría la implementación del protocolo deseado
 }
 ```
 # Socket UDP servidor
