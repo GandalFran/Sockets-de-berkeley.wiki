@@ -198,6 +198,12 @@ while(1){
 # Socket UDP servidor
 En el caso de que no hayas leído el punto anterior (Socket TCP servidor), leelo antes de proceder con este, pues ahí se explican conceptos básicos para poder entender cómo es las estructura con la que implementar un servidor (tanto TCP como UDP).
 
+Una vez dicho esto, hay que destacar una diferencia entre TCP y UDP, a la hora de tratar múltiples peticiones de forma concurrente.
+En TCP, con la función accept, nos quedamos bloqueados hasta que se establece una conexión, pero en UDP no existe tal función, porque no se mantiene sesion y por tanto no se puede establecer conexión.
+
+Esto nos supone un problema a la hora de tratar múltiples peticiones, pues ahora no tenemos un socket de escucha para recibir peticiones, y un socket para tratar cada una, por lo que se nos podrían solapar mensajes de varios clientes durante el tratamiento de una petición. No obstante, tiene una facil solucion , la cual consiste en: tras recibir el primer mensaje, se crea un nuevo socket (en un puerto efímero), y en la respuesta a ese mensaje, enviaremos a través de ese socket, con lo cual habremos separado la "sesión mantenida desde el nivel aplicacion", para atender dicha petición, del socket de escucha de peticiones.\
+**IMPORTANTE**: esta solucion sera tratada mas a fondo en [Sockets: Implementación, consejos y pasos recomendados](https://github.com/GandalFran/Sockets-de-berkeley-para-principiantes/wiki/Sockets:-Implementaci%C3%B3n,-consejos-y-pasos-recomendados).
+
 ``` C
 int sListen, s;
 int port = 80;
