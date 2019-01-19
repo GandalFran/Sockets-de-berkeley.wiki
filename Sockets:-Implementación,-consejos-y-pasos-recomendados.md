@@ -1,7 +1,12 @@
 ### Introducción
 En este apartado trataremos algunos puntos, los cuales son recomendaciones (basados en mi propia experiencia) de cómo implementar tu primer socket
 
-### Construcción de tramas a nivel de aplicación 
+### Construcción y lectura de tramas a nivel de aplicación 
+Para poder comunicarnos, tenemos que saber construir y leer las tramas de aplicación, las cuales vienen descritas en el RFC del protocolo que queremos implementar.
+
+Para construirlas, como estamos en C, lo más fácil es usar un array de char, ya que este tipo de dato ocupa un byte, y los campos de las tramas de aplicación suelen venir definidos en función de N bytes por campo. 
+
+
 
 ### Procesar peticiones de forma concurrente en UDP
 
