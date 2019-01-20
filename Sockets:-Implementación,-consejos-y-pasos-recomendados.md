@@ -4,7 +4,23 @@ En este apartado trataremos algunos puntos, los cuales son recomendaciones (basa
 ### Construcción y lectura de tramas a nivel de aplicación 
 Para poder comunicarnos, tenemos que saber construir y leer las tramas de aplicación, las cuales vienen descritas en el RFC del protocolo que queremos implementar.
 
-Para construirlas, como estamos en C, lo más fácil es usar un array de char, ya que este tipo de dato ocupa un byte, y los campos de las tramas de aplicación suelen venir definidos en función de N bytes por campo. 
+Como tipo de dato sobre el que construir las tramas, como estamos en C, lo más fácil es usar un array de char, ya que este tipo de dato ocupa un byte, y los campos de las tramas de aplicación suelen venir definidos en función de N bytes por campo. 
+Y para copiar los datos necesarios sobre la trama, primero, necesitamos las herramientas para hacerlo, las cuales son las siguientes funciones:
+* [void *memset(void *s, int c, size_t n)](https://linux.die.net/man/3/memset) \:
+Dado un puntero s, copia el valor c, en cada byte del puntero, durante n bytes. Esta función, la usaremos para limpiar los buffers, y las estructuras, y asegurarnos que tienen los valores por defecto que deseamos.
+* [void *memcpy(void *dest, const void *src, size_t n)](https://linux.die.net/man/3/memcpy) \:
+Copia n bytes de memoria de src a dest.
+* [char *strcpy(char *dest, const char *src)](https://linux.die.net/man/3/strcpy) \:  nos sirve para realizar la misma tarea que memcpy, pero sin un tamaño especificado, ya que, esta función copia desde src hacia dest, todos los caracteres que encuentre hasta llegar a '\0'.
+* [char *strncpy(char *dest, const char *src, size_t n)](https://linux.die.net/man/3/strcpy) \: realiza la misma funcion que memcpy, con una pequena diferencia explicada [aquí](https://stackoverflow.com/questions/16553272/what-is-the-difference-between-memcpy-and-strncpy-given-the-latter-can-easil/16553303), la cual es basicamente, que strncpy copia caracteres hasta llegar a el tamano que se le pasa por parametro (n), o hasta que encuentre un NULL (el caracter '\0' (recordar que en C, tanto NULL como '\0' equivalen a el valor 0), que es el terminador de una cadena de caracteres).
+
+Una vez dicho esto, cabe recordar que estamos comunicando dos máquinas distintas, entre las que puede variar la forma de almacenar los datos (por ejemplo [little-endian o big-endian](https://es.wikipedia.org/wiki/Endianness)), por eso, tenemos que convertir los datos a enviar a un formato estándar antes de enviar, y al leer los datos de las tramas, volverlo a convertir de formato estándar, a nuestro propio formato.
+Por eso, es recomendado usar las siguientes funciones a la hora de ensamblar o leer tramas de aplicación:
+* [uint16_t htons(uint16_t hostshort) y uint32_t htonl(uint32_t hostlong)](https://linux.die.net/man/3/htons) \: nos sirven para convertir un short y un long respectivamente, de formato del host a el estándar. Se utilizan a la hora de ensamblar tramas.
+* [uint16_t ntohs(uint16_t netshort) y uint32_t ntohl(uint32_t netlong)](https://linux.die.net/man/3/htons) \: realizan la funcion inversa qué htons y htonl respectivamente; convierten un short y un long de formato estándar a el del host respectivamente. Se utilizan a la hora de leer datos de tramas.
+* ... (NOTA: hay muchas funciones más para realizar este propósito, sobre los distintos tipos de datos. No obstante, aquí se presentan sólo las de tratamiento de numeros).
+
+
+ 
 
 
 
