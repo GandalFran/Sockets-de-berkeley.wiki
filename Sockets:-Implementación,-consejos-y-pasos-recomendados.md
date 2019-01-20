@@ -17,12 +17,7 @@ Una vez dicho esto, cabe recordar que estamos comunicando dos máquinas distinta
 Por eso, es recomendado usar las siguientes funciones a la hora de ensamblar o leer tramas de aplicación:
 * [uint16_t htons(uint16_t hostshort) y uint32_t htonl(uint32_t hostlong)](https://linux.die.net/man/3/htons) \: nos sirven para convertir un short y un long respectivamente, de formato del host a el estándar. Se utilizan a la hora de ensamblar tramas.
 * [uint16_t ntohs(uint16_t netshort) y uint32_t ntohl(uint32_t netlong)](https://linux.die.net/man/3/htons) \: realizan la funcion inversa qué htons y htonl respectivamente; convierten un short y un long de formato estándar a el del host respectivamente. Se utilizan a la hora de leer datos de tramas.
-* ... (NOTA: hay muchas funciones más para realizar este propósito, sobre los distintos tipos de datos. No obstante, aquí se presentan sólo las de tratamiento de numeros).
-
-
- 
-
-
+* ... (NOTA: hay muchas funciones más para realizar este propósito, sobre los distintos tipos de datos. No obstante, aquí se presentan sólo las de tratamiento de números).
 
 ### Procesar peticiones de forma concurrente en UDP
 
