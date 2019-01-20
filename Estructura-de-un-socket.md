@@ -47,8 +47,8 @@ if(-1 == (s = socket (AF_INET, SOCK_STREAM, 0))){
 //  NOTA: en familia establecemos que trabajaremos con IPv4 (AF_INET), en la dirección la IP del servidor 
 //    con el que queremos conectar (está en la estructura con la que hicimos la resolución)
 serverData.sin_family = AF_INET;
-servaddr_in.sin_addr = ((struct sockaddr_in *) resolutionData->ai_addr)->sin_addr;
-servaddr_in.sin_port = htons(port);
+serverData.sin_addr = ((struct sockaddr_in *) resolutionData->ai_addr)->sin_addr;
+serverData.sin_port = htons(port);
 
 //Una vez rellena la estructura del servidor, podemos liberar la memoria
 //  utilizada para la resolución de su dirección IP
@@ -100,8 +100,8 @@ if(-1 == (s = socket (AF_INET, SOCK_DGRAM, 0))){
 //  NOTA: en familia establecemos que trabajaremos con IPv4 (AF_INET), en la dirección la IP del servidor 
 //    con el que queremos conectar (está en la estructura con la que hicimos la resolución)
 serverData.sin_family = AF_INET;
-servaddr_in.sin_addr = ((struct sockaddr_in *) resolutionData->ai_addr)->sin_addr;
-servaddr_in.sin_port = htons(port);
+serverData.sin_addr = ((struct sockaddr_in *) resolutionData->ai_addr)->sin_addr;
+serverData.sin_port = htons(port);
 
 //Una vez rellena la estructura del servidor, podemos liberar la memoria de la estructura utilizada para 
 //   la resolución
