@@ -132,6 +132,69 @@ while(1){
 ### Ejecutar en un mismo proceso un servidor de TCP y uno de UDP
 
 ### Reintentos y timeouts en sockets UDP
+UDP es un protocolo de transporte sin conexión; además, este se basa en IP, el cual es otro servicio sin conexión. Debido a esto, es necesario poner timeouts, para saber cuando se ha perdido una trama; y reintentar el envío de esta.
+Hay 2 formas muy conocidas y sencillas, de hacer los reintentos. La primera, es con SIGALRM, y la segunda con funciones de la biblioteca de sockets.
+En cuanto a la forma con SIGALRM:
+FALTA LA EXPLICACION DE COMO
+``` C
+#define TIMEOUT 2
+#define RETRIES 3
+#define TAM_BUFFER 128
+
+int timeOutPassed;
+int nRetries;
+
+void SIGALRMHandler(int ss){
+	//Si el número de intentos es menor que el permitido, poner timeOutPassed a 1
+	if(nRetries<=RETRIES){
+		nRetries++;
+		timeOutPassed = 1;
+	//Si el número de intentos es mayor que el permitido, salir
+	}else{
+		exit(EXIT_SUCCESS);
+	}
+}
+
+int main(int argc, char * agrv[]){
+...
+	//Redefinir SIGALRM 
+ 	struct sigaction ss;
+ 	memset(&ss,0,sizeof(ss));
+
+ 	ss.sa_handler=SIGALRMHandler;
+ 	ss.sa_flags=0;
+ 	if(-1 == sigfillset(&ss.sa_mask))
+		exit(EXIT_FAILURE);
+ 	if(-1 == sigaction(SIGALRM,&ss,NULL))
+		exit(EXIT_FAILURE);
+...
+	//Poner a 0 el número de intentos actual
+	nRetries = 0;
+	//Nos mantenemos en este bucle mientras el timeOut pase
+	do{
+		//Enviar un mensaje (este dependerá del protocolo)
+		framesize = buildmsg(...);
+		if(-1 == sendto(s, buffer, framesize, 0,(struct sockaddr *)&serverData,sizeof(serverData)) ){
+			exit(EXIT_FAILURE);	
+		}
+		//Esperar por respuesta
+		memset(buffer,0,TAM_BUFFER);
+		//Poner el flag de timeout a 0, y tras ello activar el alrm, para que en TIMEOUT 
+		//   segundos nos llegue un SIGALRM
+		timeOutPassed = 0;
+		alarm(TIMEOUT);
+		//Recibir un mensaje
+		//NOTA:  Cuando nos llegue el SIGALRM, en el caso de que estemos dentro de recvfrom, se 
+		//    saldrá de este, y se continuara en este bucle, llegando a la línea donde se encuentra en 
+		//    "while(timeOutPassed)".
+		msgsize= recvfrom(s, buffer, TAM_BUFFER, 0,(struct sockaddr*)&serverData,&size);
+	}while(timeOutPassed);
+	//Desactivar el alarm anterior para hacer que no nos llegue SIGALRM
+	alarm(0);
+...
+}
+```
+
 
 ### Consejos
 Una situación bastante común la primera vez que nos enfrentamos a la programación de un socket, es que no sabemos por dónde empezar. No obstante, cuando yo me encontré en dicha situación, seguí los siguientes pasos, lo que me facilitó mucho el proceso: 
