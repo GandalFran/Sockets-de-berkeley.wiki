@@ -20,6 +20,114 @@ Por eso, es recomendado usar las siguientes funciones a la hora de ensamblar o l
 * ... (NOTA: hay muchas funciones más para realizar este propósito, sobre los distintos tipos de datos. No obstante, aquí se presentan sólo las de tratamiento de números).
 
 ### Procesar peticiones de forma concurrente en UDP
+Como ya dije en la sección  [Estructura de un socket](https://github.com/GandalFran/Sockets-de-berkeley-para-principiantes/wiki/Estructura-de-un-socket), en el apartado de estructura de un servidor UDP; tratar peticiones de forma concurrente en UDP es un poco mas complicado que en TCP; y que en TCP, tenemos la funcion accept, que nos acepta una conexion y nos crea un socket para procesarla. No obstante en UDP, no disponemos de ninguna función parecida, pero esto se puede solventar con el siguiente mecanismo:
+1. Crear un socket, el cual servirá de socket de escucha.
+2. Entrar en el bucle de procesamiento de peticiones
+ 3. Quedarnos bloqueados en el primer recvfrom, esperando el primer mensaje.
+4. Cuando recibimos el mensaje, creamos otro socket, que escuche en un puerto efímero 
+5. Procesamos la petición a través del nuevo socket.
+
+Para el cliente, esto será un proceso transparente. Ya que el servidor, al enviar el siguiente mensaje por el socket nuevo, en el cliente en el recvfrom, se le rellenaran los datos del servidor (struct sockaddr_in serverData), con los datos del nuevo puerto de escucha.
+Gracias a este mecanismo podremos separar la comunicación con ese cliente concreto, de la recepción de peticiones.
+
+``` C
+pid_t pid;
+int sListen, s;
+int port = 80;
+int sockaddrSize;
+char buffer[512];
+struct sockaddr_in serverData, clientData;
+
+//Limpiar las estructuras que vamos a usar durante el programa
+// NOTA: esto lo hacemos para evitar problemas por los campos que no rellenamos y dejamos por defecto
+memset (&clientData, 0, sizeof(clientData));
+memset (&serverData, 0, sizeof(serverData));
+
+//Creación del socket de escucha
+//  Con esta operación no estamos conectando, sino diciéndole al sistema operativo que nos asigne un socket
+//   en este caso de UDP (SOCK_DGRAM), y para trabajar con IPv4 (AF_INET), el cual usaremos para realizar 
+//   conexiones más tarde
+if(-1 == (sListen= socket (AF_INET, SOCK_DGRAM, 0))){
+	exit(EXIT_FAILURE);
+}
+
+//Rellenar la estructura del servidor 
+//  NOTA: en familia establecemos que trabajaremos con IPv4 (AF_INET), y en la dirección IP del servidor,
+//     establecemos INADDR_ANY, la cual es una dirección especial, que se corresponde con cualquiera,
+//     permitiéndonos no tener que hallar el valor de la dirección IP de nuestro servidor para configurar
+//     esta estructura.
+//  NOTA2: en puerto hemos puesto un valor determinado, y no 0, porque no queremos que el sistema operativo 
+//      nos asigne un puerto disponible, sino que queremos escuchar en un puerto establecido por nosotros,
+//      para que los clientes sepan con que puerto conectar.
+serverData.sin_family = AF_INET;
+serverData.sin_addr.s_addr = INADDR_ANY;
+serverData.sin_port = htons(port);
+
+//Bindear el socket a nuestra dirección
+// NOTA: esto es para unir el socket a los datos de nuestra IP, y el puerto que hemos asignado
+if (-1 == bind(sListen, (const struct sockaddr *) &serverData, sizeof(serverData))) {
+	exit(EXIT_FAILURE);
+}
+
+//En esta estructura, NO creamos una cola de escucha con listen, pues UDP no es orientado a 
+//  a conexión, y por tanto, no se mantiene una sesion y no se necesita una cola de clientes.
+
+//A partir de aquí, ya hemos terminado de crear el socket de escucha para el servidor, y entramos en el
+//  bucle, en el cual iremos recibiendo y tratando las peticiones
+while(1){
+	//Aquí nos bloqueamos hasta recibir un mensaje, ya que como en UDP no se mantiene  
+	// sesión, no se espera a recibir una peticion de conexion, sino que directamente se recibe
+	// un mensaje.
+	// NOTA: aquí recibiremos en mensaje en un array de char llamado buffer, que tiene 512 elementos,
+	// o lo que es lo mismo, 512 bytes. No obstante el tamaño del buffer, debe ser el tamaño máximo
+	// que necesite un mensaje de vuestro protocolo, para que os llegue el que os llegue, se pueda
+	// recibir por completo.
+	if(-1 == recvfrom(sListen, buffer, 512, 0, (struct sockaddr*)&clientData, &sockaddrSize)){
+		exit(EXIT_FAILURE);
+	}
+
+	//Una vez recibido el primer mensaje, procedemos a crear un hijo, tras lo cual, este creará un nuevo socket
+	//NOTA: es importante que primero se cree el hijo y luego el socket, ya que un socket al fin y al cabo, es un 
+	//   descriptor de fichero (ya que en unix la interfaz de fichero se ha utilizado para tratar con gran cantidad de 
+	//   dispositivos); y un programa puede abrir un número limitado de descriptores.
+	//   El problema se plantea, porque si creamos el descriptor antes de crear el hijo, llegará un momento en el que 
+	//   dejamos a el proceso padre, sin posibilidad de abrir más descriptores, y no podrá procesar más peticiones.
+	pid = fork();
+	if(-1 == pid){
+	//en caso de error se termina el proceso servidor
+		exit(EXIT_FAILURE);
+	}else if(0 != pid){
+	//en caso de que sea el padre, hacemos un continue par que vuelva a escuchar peticiones
+		continue;
+	}
+	//Aqui unicamente llega el hijo
+	
+	//Ahora procedemos a crear el nuevo socket
+	//  NOTA: como el proceso es el mismo que el descrito arriba, no describiré lo que
+	//    se está haciendo en cada parte
+
+	//Creación del socket de para atender las peticiones
+	if(-1 == (s= socket (AF_INET, SOCK_DGRAM, 0))){
+		exit(EXIT_FAILURE);
+	}
+
+	//Rellenar la estructura del servidor 
+	//  NOTA: solo cambia respecto arriba, que en puerto ponemos 0, porque queremos que el
+	//     sistema operativo nos asigne uno libre
+	serverData.sin_family = AF_INET;
+	serverData.sin_addr.s_addr = INADDR_ANY;
+	serverData.sin_port = 0;
+
+	//Bindear el socket a nuestra dirección
+	if (-1 == bind(s, (const struct sockaddr *) &serverData, sizeof(serverData))) {
+		exit(EXIT_FAILURE);
+	}
+
+	//a partir de aquí vendría la implementación del protocolo
+	//  NOTA: las comunicaciones se haria a traves de s, en vez de a través de sListen.
+}
+```
+
 
 ### Ejecutar en un mismo proceso un servidor de TCP y uno de UDP
 
