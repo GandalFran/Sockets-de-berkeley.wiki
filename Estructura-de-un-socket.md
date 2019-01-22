@@ -205,7 +205,7 @@ Esto nos supone un problema a la hora de tratar múltiples peticiones, pues ahor
 **IMPORTANTE**: esta solucion sera tratada mas a fondo en [Sockets: Implementación, consejos y pasos recomendados](https://github.com/GandalFran/Sockets-de-berkeley-para-principiantes/wiki/Sockets:-Implementaci%C3%B3n,-consejos-y-pasos-recomendados).
 
 ``` C
-int sListen, s;
+int sListen;
 int port = 80;
 int sockaddrSize;
 char buffer[512];
