@@ -127,15 +127,51 @@ while(1){
 	//  NOTA: las comunicaciones se haria a traves de s, en vez de a través de sListen.
 }
 ```
-
-
 ### Ejecutar en un mismo proceso un servidor de TCP y uno de UDP
+Para ejecutar de forma concurrente un servidor TCP y uno UDP, necesitaremos haber creado los sockets de escucha de TCP y UDP. Como este proceso ya se ha hecho muchas veces en este documento, aqui se omitra, no obstante se puede consultar en el apartado anterior ([ Estructura de un socket](https://github.com/GandalFran/Sockets-de-berkeley-para-principiantes/wiki/Estructura-de-un-socket)).
+``` C
+int main (int argc, char * argv[]){
+	int sListenTcp, sListenUdp, foo;
 
+	//....
+	//a partir de este punto se consideran creados e inicializados los sockets de escucha de TCP y UDP	
+
+	//Variable que albergará el conjunto de sockets de escucha
+	fd_set set;
+
+	while (1) {
+		//Limpiar el conjunto de sockets, y meter nuestros sockets
+		FD_ZERO(&set);
+		FD_SET(sListenTcp, &set);
+		FD_SET(sListenUdp, &set);
+
+		//Escogemos el descriptor con un valor más grande, de nuestros sockets de escucha
+		biggest = (sListenTcp > sListenUdp) ? sListenTcp: sListenUdp;
+		biggest = biggest + 1;
+
+		//
+		foo = select(biggest , &set, NULL, NULL, NULL);
+		if(EINTR ==errno){
+			exit(EXIT_FAILURE);
+		}
+
+		//Comprobamos si nos ha llegado una petición a el socket TCP
+		if (FD_ISSET(sListenTcp, &set)) {
+			//Hacer accept, para obtener el socket para gestionar la nueva conexión
+		}
+
+		//Comprobamos si nos ha llegado una petición a el socket UDP
+		if (FD_ISSET(sListenUdp, &set)) {
+			//Hacer el primer recvfrom, y así, obtener los datos del cliente
+		}
+	}
+	//...
+}
+```
 ### Reintentos y timeouts en sockets UDP
-UDP es un protocolo de transporte sin conexión; además, este se basa en IP, el cual es otro servicio sin conexión. Debido a esto, es necesario poner timeouts, para saber cuando se ha perdido una trama; y reintentar el envío de esta.
+UDP es un protocolo de transporte sin conexión; además, este se basa en IP, el cual es otro protocolo sin conexión. Debido a esto, es necesario poner timeouts, para saber cuando se ha perdido una trama, y reintentar el envío de esta en dicho caso.
 Hay 2 formas muy conocidas y sencillas, de hacer los reintentos. La primera, es con SIGALRM, y la segunda con funciones de la biblioteca de sockets.
-En cuanto a la forma con SIGALRM:
-FALTA LA EXPLICACION DE COMO
+No obstante, aquí solo expondré la forma de hacerlo con SIGALRM:
 ``` C
 #define TIMEOUT 2
 #define RETRIES 3
@@ -149,7 +185,7 @@ void SIGALRMHandler(int ss){
 	if(nRetries<=RETRIES){
 		nRetries++;
 		timeOutPassed = 1;
-	//Si el número de intentos es mayor que el permitido, salir
+	//Si el número de intentos es mayor que el permitido, salir, porque se habrá perdido la conexión
 	}else{
 		exit(EXIT_SUCCESS);
 	}
@@ -179,15 +215,15 @@ int main(int argc, char * agrv[]){
 		}
 		//Esperar por respuesta
 		memset(buffer,0,TAM_BUFFER);
-		//Poner el flag de timeout a 0, y tras ello activar el alrm, para que en TIMEOUT 
+		//Poner el flag de timeout a 0, y tras ello activar el alarm, para que en TIMEOUT 
 		//   segundos nos llegue un SIGALRM
 		timeOutPassed = 0;
 		alarm(TIMEOUT);
 		//Recibir un mensaje
 		//NOTA:  Cuando nos llegue el SIGALRM, en el caso de que estemos dentro de recvfrom, se 
-		//    saldrá de este, y se continuara en este bucle, llegando a la línea donde se encuentra en 
+		//    saldrá de este, y se continuará en este bucle, llegando a la línea donde se encuentra en 
 		//    "while(timeOutPassed)".
-		msgsize= recvfrom(s, buffer, TAM_BUFFER, 0,(struct sockaddr*)&serverData,&size);
+		msgsize= recvfrom(s, buffer, TAM_BUFFER, 0,(struct sockaddr*)&serverOrClientData,&size);
 	}while(timeOutPassed);
 	//Desactivar el alarm anterior para hacer que no nos llegue SIGALRM
 	alarm(0);
