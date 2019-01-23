@@ -129,6 +129,9 @@ while(1){
 ```
 ### Ejecutar en un mismo proceso un servidor de TCP y uno de UDP
 Para ejecutar de forma concurrente un servidor TCP y uno UDP, necesitaremos haber creado los sockets de escucha de TCP y UDP. Como este proceso ya se ha hecho muchas veces en este documento, aqui se omitra, no obstante se puede consultar en el apartado anterior ([ Estructura de un socket](https://github.com/GandalFran/Sockets-de-berkeley-para-principiantes/wiki/Estructura-de-un-socket)).
+
+Antes de el codigo, solo una pequeña anotación más, que es, que los sockets de escucha TCP y UDP, podrán escuchar en el mismo puerto, ya que son dos protocolos de transporte distintos, y por tanto, los puertos se gestionan de forma separada para dichos protocolos.
+
 ``` C
 int main (int argc, char * argv[]){
 	int sListenTcp, sListenUdp, foo, biggest;
