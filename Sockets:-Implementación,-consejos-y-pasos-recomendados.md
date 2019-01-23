@@ -131,7 +131,7 @@ while(1){
 Para ejecutar de forma concurrente un servidor TCP y uno UDP, necesitaremos haber creado los sockets de escucha de TCP y UDP. Como este proceso ya se ha hecho muchas veces en este documento, aqui se omitra, no obstante se puede consultar en el apartado anterior ([ Estructura de un socket](https://github.com/GandalFran/Sockets-de-berkeley-para-principiantes/wiki/Estructura-de-un-socket)).
 ``` C
 int main (int argc, char * argv[]){
-	int sListenTcp, sListenUdp, foo;
+	int sListenTcp, sListenUdp, foo, biggest;
 
 	//....
 	//a partir de este punto se consideran creados e inicializados los sockets de escucha de TCP y UDP	
