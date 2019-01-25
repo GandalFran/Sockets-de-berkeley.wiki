@@ -213,7 +213,7 @@ int main(int argc, char * agrv[]){
 	do{
 		//Enviar un mensaje (este dependerá del protocolo)
 		framesize = buildmsg(...);
-		if(-1 == sendto(s, buffer, framesize, 0,(struct sockaddr *)&serverData,sizeof(serverData)) ){
+		if(-1 == sendto(s, buffer, framesize, 0,(struct sockaddr *)&serverOrClientData,sizeof(serverOrClientData)) ){
 			exit(EXIT_FAILURE);	
 		}
 		//Esperar por respuesta
